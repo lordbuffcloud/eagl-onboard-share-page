@@ -1,82 +1,4 @@
 <div class="eagl-app">
-<script>
-(function(){
-  var k = 'eagl_auth', p = 'REPLACE_WITH_ACCESS_CODE';
-
-  function getShareParams() {
-    try {
-      return new URLSearchParams(window.location.search || '');
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function readSessionValue(key) {
-    try { return sessionStorage.getItem(key); } catch (_) { return ''; }
-  }
-
-  function writeSessionValue(key, value) {
-    try { sessionStorage.setItem(key, value); } catch (_) {}
-  }
-
-  function decodeInviteToken(token) {
-    if (!token || typeof atob !== 'function') return null;
-    try {
-      var normalized = String(token).replace(/-/g, '+').replace(/_/g, '/');
-      while (normalized.length % 4) normalized += '=';
-      var decoded = atob(normalized);
-      var parts = decoded.split('|');
-      if (parts.length < 3) return null;
-      return { unit: parts[0], access: parts[1], version: parts[2] };
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function hasValidShareAccess(params) {
-    if (!params) return false;
-    if (params.get('access') === p || params.get('code') === p) return true;
-    var invite = decodeInviteToken(params.get('invite'));
-    return !!(invite && invite.access === p);
-  }
-
-  function rememberInviteContext(params) {
-    if (!params) return;
-    var invite = decodeInviteToken(params.get('invite'));
-    if (invite && invite.unit) {
-      writeSessionValue('eagl_invite_unit', invite.unit);
-    }
-  }
-
-  function scrubShareAccessFromUrl(params) {
-    if (!params || typeof history === 'undefined' || !history.replaceState) return;
-    params.delete('access');
-    params.delete('code');
-    params.delete('invite');
-    var nextQuery = params.toString();
-    var nextUrl = window.location.pathname + (nextQuery ? '?' + nextQuery : '') + window.location.hash;
-    history.replaceState({}, document.title, nextUrl);
-  }
-
-  var shareParams = getShareParams();
-  if (readSessionValue(k) === p || hasValidShareAccess(shareParams)) {
-    writeSessionValue(k, p);
-    rememberInviteContext(shareParams);
-    scrubShareAccessFromUrl(shareParams);
-    return;
-  }
-
-  var appRoot = document.querySelector('.eagl-app');
-  if (appRoot) appRoot.style.display = 'none';
-  var entered = prompt('Access Code Required:');
-  if (entered === p) {
-    writeSessionValue(k, p);
-    if (appRoot) appRoot.style.display = '';
-    return;
-  }
-  document.body.innerHTML = '<div style="text-align:center;padding:80px;font-family:Segoe UI,sans-serif;color:#5A6F83;background:#0D1117;min-height:100vh"><h2 style="color:#FF3D3D">Access Denied</h2><p>Invalid access code. Contact the EAGL program administrator.</p></div>';
-})();
-</script>
 <style>
 
 .eagl-app {
@@ -791,7 +713,7 @@
           <textarea id="eaglSharePreview" class="share-preview" rows="3" readonly></textarea>
         </div>
 
-        <div class="share-status-note" id="eaglShareStatus">Invite links use an encoded token so the access code does not remain visible in the URL after the page loads.</div>
+        <div class="share-status-note" id="eaglShareStatus">Invite links keep the unit prefill compact and easy to share without exposing internal page parameters.</div>
       </div>
 
       <div class="share-qr-shell">
@@ -939,15 +861,18 @@ function parseInviteToken(token) {
   if (!token) return null;
   try {
     var parts = base64UrlDecode(token).split('|');
-    if (parts.length < 3) return null;
-    return { unit: parts[0], access: parts[1], version: parts[2] };
+    if (parts.length < 2) return null;
+    if (parts.length >= 3) {
+      return { unit: parts[0], version: parts[2] || parts[1] };
+    }
+    return { unit: parts[0], version: parts[1] };
   } catch (_) {
     return null;
   }
 }
 
 function buildInviteToken(unit) {
-  return base64UrlEncode([unit || '', 'REPLACE_WITH_ACCESS_CODE', 'v2'].join('|'));
+  return base64UrlEncode([unit || '', 'v3'].join('|'));
 }
 
 function getCurrentParams() {
@@ -1005,20 +930,24 @@ function applySharedUnitValue(sharedUnit) {
   }
 }
 
+function scrubInviteFromUrl(params) {
+  if (!params || typeof history === 'undefined' || !history.replaceState) return;
+  if (!params.get('invite')) return;
+  params.delete('invite');
+  var nextQuery = params.toString();
+  var nextUrl = window.location.pathname + (nextQuery ? '?' + nextQuery : '') + window.location.hash;
+  history.replaceState({}, document.title, nextUrl);
+}
+
 function applySharePrefill() {
   var params = getCurrentParams();
   var sharedUnit = (params.get('unit') || '').trim();
   var invite = parseInviteToken(params.get('invite'));
   if (!sharedUnit && invite && invite.unit) sharedUnit = invite.unit.trim();
-  if (!sharedUnit && typeof sessionStorage !== 'undefined') {
-    try { sharedUnit = (sessionStorage.getItem('eagl_invite_unit') || '').trim(); } catch (_) {}
-  }
   if (sharedUnit) {
     applySharedUnitValue(sharedUnit);
   }
-  if (typeof sessionStorage !== 'undefined') {
-    try { sessionStorage.removeItem('eagl_invite_unit'); } catch (_) {}
-  }
+  scrubInviteFromUrl(params);
 }
 
 function updateShareTools() {
