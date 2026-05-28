@@ -1,23 +1,31 @@
 # EAGL onboard share page
 
-Sanitized public demo of a static onboarding page with:
-- a polished self-registration form
-- unit-specific invite link generation
+Sanitized public demo of the newer Gmail-based onboarding page with:
+- the updated roster-submission flow and training-date field
+- a polished unit-specific invite link generator
 - URL token scrubbing after access
 - QR-based invite sharing
+- permission handling that checks site-admin status, configured SharePoint groups, or an admin list fallback
 
 ## Public-safe changes in this repo
 - real access code replaced with `REPLACE_WITH_ACCESS_CODE`
-- internal SharePoint paths replaced with `/sites/example/...`
+- internal SharePoint URLs replaced with `/sites/example/...`
+- list and group names replaced with example values in the `CONFIG` block
 - footer/internal markings replaced with demo-safe text
 
 ## Local preview
 ```bash
 python3 -m http.server 8765
-# open http://127.0.0.1:8765/eagl-onboard.html?access=REPLACE_WITH_ACCESS_CODE&unit=Example%20Unit
+# open http://127.0.0.1:8765/eagl-onboard.html?access=REPLACE_WITH_ACCESS_CODE
 ```
 
 ## Configure for your environment
-Search for `REPLACE_WITH_ACCESS_CODE` and replace it with your actual onboarding code before deployment.
+Update the `CONFIG` block near the bottom of the file before deployment:
+- `listName`
+- `adminListName`
+- `adminGroupNames`
+- `homePageUrl`
+- `onboardPageUrl`
+- `infoPageUrl`
 
-If you are using SharePoint, update the `CONFIG` block near the bottom of the file to match your list name and site page URLs.
+Replace `REPLACE_WITH_ACCESS_CODE` with your actual onboarding code.
