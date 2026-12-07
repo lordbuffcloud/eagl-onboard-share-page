@@ -28,3 +28,5 @@ Update the `CONFIG` block near the bottom of the file before deployment:
 - `infoPageUrl`
 
 No password gate is included in this public demo.
+
+> **gold on black. sting once.**
